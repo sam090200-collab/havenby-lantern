@@ -33,6 +33,13 @@ typedef struct {
 /* Loads fonts and drawings from the asset folder. 0, or -1 on failure. */
 int app_init(const char *assets);
 
+/* After this many seconds without a touch on the home page, the page fades
+ * and the lantern rests with flowing light (idle.h). Default 45. */
+void app_set_idle_after(double seconds);
+
+/* Demo aid: the resting light shows each of its moods in turn. */
+void app_set_idle_tour(int on);
+
 /* Draws one complete frame. now is in seconds and must not go backwards. */
 void app_frame(gfx_fb_t *fb, const app_input_t *in, double now);
 

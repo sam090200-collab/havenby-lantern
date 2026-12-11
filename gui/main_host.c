@@ -204,6 +204,9 @@ int main(int argc, char **argv)
     if (fb.px == NULL || app_init(argv[1]) != 0) {
         return 1;
     }
+    if (getenv("IDLE_AFTER") != NULL) {
+        app_set_idle_after(atof(getenv("IDLE_AFTER")));
+    }
     if (argc == 4) {
         return run_autopilot(argv[3]);
     }
@@ -344,6 +347,16 @@ int main(int argc, char **argv)
     be_demo_away(0);
     run(1.0);
     shot("15_back");
+
+    /* the lantern at rest, then woken by a touch that presses nothing */
+    app_set_idle_after(2.0);
+    run(7.0);
+    shot("26_rest");
+    click();
+    run(0.2);
+    shot("27_woken");
+    run(1.0);
+    shot("28_home_again");
     save_wav("whole_run", 0.0, now);
     return 0;
 }

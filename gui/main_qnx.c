@@ -19,6 +19,9 @@
  *                    (default: $LANTERN_ASSETS, else /data/lantern/assets)
  *     --day N        date new entries N days from today (demo aid)
  *     --no-pointer   do not draw our own pointer (for touch screens)
+ *     --idle-after S rest (flowing light) after S seconds untouched on the
+ *                    home page; default 45
+ *     --idle-tour    demo aid: the resting light shows each mood in turn
  *     --autopilot F  play the demo script F (see autopilot.c), then hand
  *                    over to the real mouse and keyboard
  */
@@ -103,13 +106,17 @@ int main(int argc, char **argv)
             be_set_day_offset(atoi(argv[++i]));
         } else if (strcmp(argv[i], "--no-pointer") == 0) {
             own_pointer = 0;
+        } else if (strcmp(argv[i], "--idle-after") == 0 && i + 1 < argc) {
+            app_set_idle_after(atof(argv[++i]));
+        } else if (strcmp(argv[i], "--idle-tour") == 0) {
+            app_set_idle_tour(1);
         } else if (strcmp(argv[i], "--autopilot") == 0 && i + 1 < argc) {
             if (autopilot_load(argv[++i]) != 0) {
                 return EXIT_FAILURE;
             }
         } else {
             fprintf(stderr, "usage: lantern_gui [--assets DIR] [--day N] [--no-pointer] "
-                            "[--autopilot FILE]\n");
+                            "[--idle-after S] [--idle-tour] [--autopilot FILE]\n");
             return EXIT_FAILURE;
         }
     }

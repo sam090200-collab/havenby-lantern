@@ -26,6 +26,7 @@
 #include "backend.h"
 #include "rules.h"
 #include "scene.h"
+#include "idle.h"
 #include "sound.h"
 #include "yarn.h"
 
@@ -120,7 +121,28 @@ static struct {
 
     char   toast[200];
     double t_toast;
+
+    /* the lantern at rest */
+    double t_input;       /* last time anyone touched anything */
+    double t_support;     /* when this session last showed the support page */
+    float  idle_k;        /* 0 = in use ... 1 = resting */
+    idle_mood_t idle_m;   /* the mood of the resting light (idle.h)      */
+    float  ui;            /* how much of the page shows (1 - idle_k) */
 } A;
+
+static double idle_after = 45.0; /* seconds without a touch on the home page */
+
+void app_set_idle_after(double seconds)
+{
+    idle_after = seconds > 1.0 ? seconds : 1.0;
+}
+
+static int idle_tour; /* demo aid: show each mood of the resting light in turn */
+
+void app_set_idle_tour(int on)
+{
+    idle_tour = on;
+}
 
 static float ease(float t)
 {
@@ -328,7 +350,8 @@ static int back_link(const char *text)
 
 static void chrome(void)
 {
-    gfx_text(A.fb, SM13, 64, 58, "HAVENBY LANTERN", INK, 0.46f, 3.0f);
+    float ui = A.link_up ? A.ui : 1.0f; /* a lost link always shows */
+    gfx_text(A.fb, SM13, 64, 58, "HAVENBY LANTERN", INK, 0.46f * A.ui, 3.0f);
 
     const char *text = "Night watch on";
     uint32_t dot = LAMP;
@@ -345,9 +368,9 @@ static void chrome(void)
     }
     float w = gfx_text_width(S16, text, 0.0f);
     float x = COL_X + COL_W - w;
-    gfx_text(A.fb, S16, x, 59, text, INK, ta, 0.0f);
-    gfx_light(A.fb, x - 16, 54, 13, dot, 0.16f + 0.20f * pulse);
-    gfx_disc(A.fb, x - 16, 54, 3.6f, dot, 0.75f + 0.25f * pulse);
+    gfx_text(A.fb, S16, x, 59, text, INK, ta * ui, 0.0f);
+    gfx_light(A.fb, x - 16, 54, 13, dot, (0.16f + 0.20f * pulse) * ui);
+    gfx_disc(A.fb, x - 16, 54, 3.6f, dot, (0.75f + 0.25f * pulse) * ui);
 }
 
 /* ------------------------------------------------------------ screens --- */
@@ -1187,6 +1210,10 @@ int app_init(const char *assets)
             return -1;
         }
     }
+    if (idle_init() != 0) {
+        fprintf(stderr, "lantern_gui: out of memory for the resting light\n");
+        return -1;
+    }
     if (scene_init(assets) != 0) {
         fprintf(stderr, "lantern_gui: cannot load the lantern drawing from %s\n", assets);
         return -1;
@@ -1199,6 +1226,9 @@ int app_init(const char *assets)
     A.bright = 0.2f; /* the lantern comes up as the first screen fades in */
     A.link_up = 1;
     A.t_enter = -1.0;
+    A.idle_m.low = 0.3f;
+    A.idle_m.worry = 0.3f;
+    A.ui = 1.0f;
     return 0;
 }
 
@@ -1225,6 +1255,24 @@ void app_frame(gfx_fb_t *fb, const app_input_t *in, double now)
         A.last_my = in->my;
     } else {
         A.moved = 0;
+    }
+
+    /* any touch counts as someone being here; the touch that wakes the
+     * resting lantern only wakes it, it does not also press a button */
+    static app_input_t quiet;
+    if (A.t_input <= 0.0) {
+        A.t_input = now;
+    }
+    if (in->pressed || in->key != 0 || in->down || A.moved) {
+        if (A.idle_k > 0.25f) {
+            quiet = *in;
+            quiet.pressed = 0;
+            quiet.key = 0;
+            quiet.down = 0;
+            in = &quiet;
+            A.in = in;
+        }
+        A.t_input = now;
     }
 
     /* is the scoring server there? (the watchman brings it back if not) */
@@ -1314,6 +1362,34 @@ void app_frame(gfx_fb_t *fb, const app_input_t *in, double now)
         target = 0.40f;
         breath = 0.80f + 0.20f * sinf((float)now * 23.0f) * sinf((float)now * 7.7f);
     }
+    /* at rest: only on the home page, and never in the middle of anything */
+    int may_rest = A.screen == SCR_HOME && !A.leaving && !A.sending;
+    float want = (may_rest && now - A.t_input > idle_after) ? 1.0f : 0.0f;
+    if (want > A.idle_k) {
+        A.idle_k = fminf(want, A.idle_k + (float)A.dt / 3.5f);  /* settles slowly */
+    } else {
+        A.idle_k = fmaxf(want, A.idle_k - (float)A.dt / 0.35f); /* wakes at once */
+    }
+    if (A.screen == SCR_RESULT && A.res.level >= LLEVEL_SUPPORT) {
+        A.t_support = now;
+    }
+    int support_now = A.t_support > 0.0 && now - A.t_support < 3.0 * 3600.0;
+    idle_mood_t mood_to = idle_mood(&A.hist, A.hist_ok, support_now);
+    float follow = fminf(1.0f, (float)A.dt * 0.25f); /* changes over seconds */
+    if (idle_tour) { /* low, worried, in between, easy: 15 seconds each */
+        static const idle_mood_t TOUR[4] = { { 0.95f, 0.10f }, { 0.10f, 0.95f }, { 0.40f, 0.20f }, { 0.0f, 0.0f } };
+        mood_to = TOUR[(int)(now / 15.0) % 4];
+        follow = fminf(1.0f, (float)A.dt * 1.2f);
+    }
+    A.idle_m.low += (mood_to.low - A.idle_m.low) * follow;
+    A.idle_m.worry += (mood_to.worry - A.idle_m.worry) * follow;
+    float rest = ease(A.idle_k);
+    A.ui = 1.0f - rest;
+    A.alpha *= A.ui;
+    if (A.link_up) {
+        target = target * (1.0f - rest) + 0.84f * rest;
+    }
+
     float step = (float)A.dt * 3.2f;
     A.bright += (target - A.bright) * (step > 1.0f ? 1.0f : step);
 
@@ -1327,7 +1403,10 @@ void app_frame(gfx_fb_t *fb, const app_input_t *in, double now)
     float tap_age = (float)(now - A.t_tap);
     float flare = (A.t_tap > 0.0 && tap_age < 1.0f) ? 0.13f * expf(-tap_age * 7.0f) : 0.0f;
 
-    scene_draw(fb, A.bright * breath + flare, now);
+    if (rest < 0.999f) { /* fully at rest the lantern is out of sight */
+        scene_draw(fb, A.bright * breath + flare, now);
+    }
+    idle_draw(fb, rest, &A.idle_m, now);
     chrome();
 
     A.nwidgets = 0;
@@ -1369,9 +1448,9 @@ void app_frame(gfx_fb_t *fb, const app_input_t *in, double now)
     }
 
     /* our own pointer: a small light, like a fingertip in the dark */
-    if (A.pointer_seen && in->show_pointer) {
-        gfx_light(fb, (float)in->mx, (float)in->my, 18, LAMP, 0.20f);
-        gfx_ring(fb, (float)in->mx, (float)in->my, 4.2f, 1.0f, GFX_RGB(40, 28, 24), 0.45f);
-        gfx_disc(fb, (float)in->mx, (float)in->my, 3.6f, GFX_RGB(255, 238, 206), 0.95f);
+    if (A.pointer_seen && in->show_pointer && A.ui > 0.01f) {
+        gfx_light(fb, (float)in->mx, (float)in->my, 18, LAMP, 0.20f * A.ui);
+        gfx_ring(fb, (float)in->mx, (float)in->my, 4.2f, 1.0f, GFX_RGB(40, 28, 24), 0.45f * A.ui);
+        gfx_disc(fb, (float)in->mx, (float)in->my, 3.6f, GFX_RGB(255, 238, 206), 0.95f * A.ui);
     }
 }

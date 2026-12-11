@@ -49,7 +49,7 @@ $(OUT)/lantern_carer: src/carer.c gui/synth.c gui/sound_qnx.c $(CORE_RULES) $(HD
 
 # The graphical UI. Drawing is done in software; Screen only shows the result.
 # zlib is linked statically so the target needs no extra library.
-GUI_CORE := gui/app.c gui/yarn.c gui/autopilot.c gui/synth.c gui/scene.c gui/gfx.c $(CORE_RULES)
+GUI_CORE := gui/app.c gui/idle.c gui/yarn.c gui/autopilot.c gui/synth.c gui/scene.c gui/gfx.c $(CORE_RULES)
 GUI_HDRS := $(wildcard gui/*.h)
 
 gui: $(OUT)/lantern_gui
@@ -63,7 +63,7 @@ $(OUT)/lantern_gui: gui/main_qnx.c gui/backend_qnx.c gui/sound_qnx.c $(GUI_CORE)
 # made (WAV) to build/preview.
 preview: | $(OUT)
 	cc -std=gnu11 -O2 -Wall -Wextra -Iinclude -Igui -o $(OUT)/lantern_gui_host \
-	    gui/main_host.c gui/backend_demo.c gui/sound_host.c $(GUI_CORE) -lz -lm
+	    gui/main_host.c gui/backend_demo.c gui/sound_host.c $(GUI_CORE) -lz -lm -lpthread
 	mkdir -p $(OUT)/preview
 	$(OUT)/lantern_gui_host gui/assets $(OUT)/preview
 

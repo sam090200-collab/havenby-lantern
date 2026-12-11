@@ -49,7 +49,7 @@ if errorlevel 1 set FAILED=1
 rem The graphical UI needs the Screen library (QNX Software Center:
 rem "Screen" packages). zlib is linked in so the target needs no extra file.
 echo --- lantern_gui >> build.log
-%QCC% -Igui -o build\lantern_gui gui\main_qnx.c gui\autopilot.c gui\app.c gui\yarn.c gui\synth.c gui\sound_qnx.c gui\scene.c gui\gfx.c gui\backend_qnx.c src\rules.c -lscreen -Wl,-Bstatic -lz -Wl,-Bdynamic -lm >> build.log 2>&1
+%QCC% -Igui -o build\lantern_gui gui\main_qnx.c gui\autopilot.c gui\app.c gui\idle.c gui\yarn.c gui\synth.c gui\sound_qnx.c gui\scene.c gui\gfx.c gui\backend_qnx.c src\rules.c -lscreen -Wl,-Bstatic -lz -Wl,-Bdynamic -lm >> build.log 2>&1
 if errorlevel 1 set FAILED=1
 
 if "%FAILED%"=="0" (echo RESULT=OK >> build.log) else (echo RESULT=FAILED >> build.log)
