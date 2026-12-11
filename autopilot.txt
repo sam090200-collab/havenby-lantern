@@ -1,0 +1,215 @@
+# Havenby Lantern - the filmed demo, played by the UI itself (lantern_gui --autopilot).
+# Shot numbers match the storyboard. Times are approximate; "mark" lines are
+# written to the log with the time, to help find each shot when editing.
+# Screen is 1280 x 768. The faults are run by /data/lantern/bin/fault.sh.
+
+wait 3.0
+mark shot 4 - daily check-in
+move 860 373 1.0
+wait 0.4
+click
+wait 1.4
+move 624 432 0.9
+wait 0.9
+move 880 432 0.8
+wait 0.7
+move 1136 432 0.9
+wait 1.0
+move 752 432 0.9
+wait 0.8
+move 1008 432 0.8
+wait 0.6
+mark mood hovered
+click
+wait 2.6
+mark mood thanks
+move 645 424 0.8
+wait 0.3
+click
+wait 1.6
+
+mark shot 5 - worry with yarn
+move 860 454 0.9
+wait 0.3
+click
+wait 1.3
+move 860 590 0.8
+wait 0.4
+click
+wait 1.6
+mark yarn start
+yarn 3.3         # three pulls by hand
+move 648 632 0.7
+wait 0.2
+click            # then "Let it settle"
+wait 3.2
+mark yarn made
+wait 1.6
+move 880 492 0.8
+wait 0.3
+click
+wait 1.3
+move 648 632 0.9
+wait 0.4
+click
+wait 4.6
+mark yarn second shape
+move 880 424 0.8
+wait 0.2
+click
+wait 1.2
+# the rest of the seven: skip the yarn, answer by key
+key k
+wait 0.7
+key 0
+wait 1.0
+key k
+wait 0.7
+key 1
+wait 1.0
+key k
+wait 0.7
+key 0
+wait 1.0
+key k
+wait 0.7
+key 0
+wait 1.0
+key k
+wait 0.7
+key 1
+wait 2.2
+mark worry thanks
+move 645 424 0.8
+wait 0.3
+click
+wait 1.6
+
+mark shot 6 - support and the caregiver station
+move 860 454 0.9
+wait 0.3
+click
+wait 1.3
+move 860 394 0.7
+wait 0.3
+click
+wait 1.4
+move 880 424 0.7
+wait 0.3
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 1.1
+move 880 628 0.7
+wait 0.6
+click
+wait 2.0
+mark support page
+wait 6.0
+mark caregiver sees it
+shell sh /data/lantern/bin/fault.sh seen
+wait 2.0
+move 600 110 0.9
+wait 0.3
+click
+wait 2.5
+
+mark shot 7 - kill the scoring server
+move 1040 700 1.2
+wait 1.5
+shell sh /data/lantern/bin/fault.sh kill-scored
+wait 0.15
+mark scoring server killed
+wait 4.5
+
+mark shot 8 - freeze the alert server
+move 860 454 0.9
+wait 0.3
+click
+wait 1.3
+move 860 394 0.7
+wait 0.3
+click
+wait 1.4
+move 880 424 0.7
+wait 0.3
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 0.9
+click
+wait 1.1
+move 880 628 0.7
+wait 0.8
+shell sh /data/lantern/bin/fault.sh freeze-alertd
+click
+wait 1.2
+mark alert held
+wait 3.5
+mark alert delivered
+wait 4.0
+shell sh /data/lantern/bin/fault.sh seen
+wait 1.5
+move 600 110 0.9
+wait 0.3
+click
+wait 2.5
+
+mark shot 10 - a little music
+move 860 616 0.9
+wait 0.3
+click
+wait 1.5
+move 635 322 0.9
+click
+wait 0.9
+move 961 418 0.8
+click
+wait 0.9
+move 961 418 0.1
+click
+wait 0.9
+move 961 322 0.7
+click
+wait 0.9
+move 798 418 0.7
+click
+wait 0.9
+move 1124 322 0.7
+click
+wait 0.9
+move 961 514 0.7
+click
+wait 0.9
+move 1124 418 0.7
+click
+wait 1.4
+move 1180 720 1.0
+mark tune
+wait 30
+mark end
+move 600 110 0.9
+click
+wait 2.0

@@ -1,0 +1,20 @@
+# build output
+build/
+*.zip
+
+# test VMs and the key that logs in to them (never publish)
+vm/
+vmw/
+vmkey/
+vm_ip.txt
+vmw_ip.txt
+
+# logs and run data
+*.log
+*.journal
+lantern_summary.txt
+
+# video work (character art and drafts stay private)
+影片腳本/
+*.blend
+Makefile.latest
