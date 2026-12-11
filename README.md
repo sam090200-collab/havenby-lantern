@@ -152,6 +152,21 @@ Getting sound out of QNX 8.0 in a VMware VM took two workarounds. They are writt
 
 With sound available the home screen has a fourth card. Twelve moods are laid out as keys, each with a short figure of four notes. The person touches eight, in any order and as often as they like. The lantern then makes a tune of it — a bar for each touch over a simple round of chords — in C major, F major or A minor depending on how bright the chosen moods are, faster if they are lively. It shows the tune as a piano roll with three lines of words about it, and plays it. Nothing is scored and nothing is kept.
 
+**The idle light**
+
+Left alone on the home screen for 45 seconds, the lantern steps aside and the whole screen rests in a slow light drawn live in software (`gui/idle.c`). It has four moods, and the screen blends between them according to the totals the lantern already keeps (the last few daily moods and the latest PHQ-9 and GAD-7 totals), never single answers:
+
+- **Ember**, on lower days: a warm nebula heart turning slowly, sparks rising.
+- **Water**, when worry runs high: light on a running stream, changing shape as it flows.
+- **Voyage**, in between: a slow flight through nebulae.
+- **Dream**, on the easiest days: clouds, an eclipse and a valley drawn in lines of light.
+
+Harder days never get dark, restless or cold light. Every change takes seconds and nothing flashes. It is ambience, not treatment, and makes no claim to calm anyone. A touch wakes the UI without pressing anything underneath.
+
+The detailed pictures (1024 x 1024 textures from seeded noise) are made once in a background thread when the UI starts. Each frame then moves, turns and layers them at 1280 x 768, with the work split between two threads. On the VMware VM this ran at about 28 to 30 frames per second, measured from a screen recording. Motion speed follows the mood by adding up elapsed time, so a change of mood never makes the picture jump.
+
+`lantern_gui --idle-after S` sets the delay (default 45 s). `--idle-tour` is a demo mode that walks through all four moods in about a minute; `idle.bat` uses it for filming. Normally the moods drift over days.
+
 **Fonts and drawings**
 
 The typefaces are Cormorant Garamond and Jost, both under the SIL Open Font License 1.1 (`gui/assets/FONT_LICENSES.txt`). They are shipped as glyph atlases made by `tools/make_assets.py`, which also draws the lantern. The lantern is original to this project.
@@ -400,6 +415,7 @@ src/       alertd.c scored.c watch.c ui.c latbench.c carer.c   (QNX)
            rules.c journal.c state.c                   (portable, unit-tested)
 gui/       main_qnx.c backend_qnx.c sound_qnx.c        (QNX: Screen window, messages, sound out)
            app.c yarn.c synth.c scene.c gfx.c          (portable: screens, yarn, synthesizer, room, renderer)
+           idle.c                                      (portable: the idle light)
            main_host.c backend_demo.c sound_host.c     (host preview)
            assets/          glyph atlases, lantern drawing, font licences
 tools/     make_assets.py   builds gui/assets from the typefaces (host, Python)
@@ -408,7 +424,7 @@ docs/      tutorial.md      the alert pipeline, step by step
            sound-on-vmware.md   getting sound out of QNX 8.0 in a VMware VM
            img/             pictures used on this page
 build.bat vm_make.bat vm_exec.bat vm_lat.bat go.bat go_lat.bat    Windows scripts, VirtualBox
-gui_vm.bat gui_push.bat vmw_test.bat demo.bat carer.bat          Windows scripts, VMware
+gui_vm.bat gui_push.bat vmw_test.bat demo.bat carer.bat idle.bat Windows scripts, VMware
 Makefile                                               Linux host
 ```
 
